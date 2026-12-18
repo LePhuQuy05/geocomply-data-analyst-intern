@@ -21,5 +21,9 @@ Transaction 7 longitude is printed as `-12.56842` followed by `20`; the
 concatenated value is stored as `-12.5684220`. The extra trailing zero does not
 change its numeric value.
 
+Transaction 1 latitude/longitude are printed as `10.772109` + `5` and
+`106.69827` + `84`; the reconstructed values are `10.7721095` and
+`106.6982784`.
+
 These are source values, not transcription choices: the analysis reports them
 as data-quality issues rather than silently correcting them.
