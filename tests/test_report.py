@@ -66,6 +66,9 @@ def test_report_mentions_all_sections() -> None:
         assert heading in text
     assert "A8:20:66:58:8D:41" in text
     assert "173.166.164.121" in text
+    rule_a_line = next(line for line in text.splitlines() if "# 3 IP=" in line)
+    assert "flag" in rule_a_line
+    assert "[anycast: country database-dependent; do not rely]" in rule_a_line
 
 
 def test_sql_output_matches_python_shared_devices() -> None:

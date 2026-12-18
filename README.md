@@ -71,11 +71,11 @@ Markdown is its canonical source. To read the submission, start with:
 1. [`writeup/SOLUTION.md`](writeup/SOLUTION.md) — answers to Parts 1–3, agent flow
    diagram, system prompt, tests/measures and AI-use note (3 pages when rendered).
 2. [`writeup/APPENDIX_VERDICTS.md`](writeup/APPENDIX_VERDICTS.md) — all 21 verdicts,
-   data-quality notes, and the ranked link table.
+   data-quality notes, the ranked link table, and calibration/baseline notes.
 3. [`writeup/SOLUTION.pdf`](writeup/SOLUTION.pdf) — rendered three-page write-up.
 4. [`writeup/AGENT_FLOW.svg`](writeup/AGENT_FLOW.svg) and
    [`writeup/system_prompt.txt`](writeup/system_prompt.txt) — agent diagram and
-   prompt (218 words; also in the write-up).
+   prompt (257 words; also in the write-up).
 
 ## What is in the repository
 
@@ -107,7 +107,7 @@ Markdown is its canonical source. To read the submission, start with:
 │   ├── SOLUTION.pdf               # rendered 3-page PDF
 │   ├── APPENDIX_VERDICTS.md       # full verdict table + data/link evidence
 │   ├── AGENT_FLOW.svg             # better agent flow diagram
-│   └── system_prompt.txt          # 218-word system prompt
+│   └── system_prompt.txt          # 257-word system prompt
 ├── pyproject.toml                 # pytest/ruff/coverage config
 ├── requirements.txt               # Windows tzdata (for zoneinfo)
 └── requirements-dev.txt           # optional test/coverage/lint tools
@@ -129,21 +129,28 @@ Markdown is its canonical source. To read the submission, start with:
 - **Rule A:** IP country vs GPS country flags #2, #3, #4, #10, #13, #15; #6, #7 and
   #9 are not evaluable (ocean/invalid coordinates or invalid IP). #3’s IP is
   CloudFront anycast and its country is unstable across databases, so I do not
-  rely on that flag (the #3 verdict rests on speed, device and context).
+  rely on that flag (#3 rests on speed, device and context). The flag stays a
+  literal snapshot comparison; report §3 prints a data-driven anycast caveat
+  because the IP’s notes mention anycast.
 - **Rule B:** with history before the current calendar day, only #20 is flagged;
   with a strict point-in-time baseline, none are flagged (the card-testing rows
-  “warm” A8 before #20). This sensitivity is discussed in the write-up.
+  “warm” A8 before #20); a “not usual device and first seen within 24h”
+  definition also flags only #20, and literal per-row first use flags none.
+  “New device” is a product definition; see Appendix A4.
 - **Shared devices (SQL and Python):** `A8:20:66:58:8D:41` is used by **2 customers,
   6 transactions** (#2, #8, #17, #18, #19, #20). No other device crosses customers.
-- **Shared IP:** only `173.166.164.121` across customers (#4/#15) — a weak link.
+- **Shared IP:** only `173.166.164.121` across customers (#4/#15) — a medium,
+  unresolved link (the VPN is unverified).
 - **Card-testing diagnostic:** Lan/A8, small #17–19 → big #20 within 30 minutes.
 - **New signal implemented:** `shared_devices()` / `cross_account_device_flags()`
   flags a device seen on two or more distinct customers; `card_testing_alerts()`
-  is a complementary diagnostic/second signal.
+  is a complementary diagnostic that groups by `(customer, device)`, so it flags
+  Lan #17–19→#20 but not Thao #8. A cross-customer variant is the next
+  extension; #8 is already caught by cross-account device and the 20:42 timing.
 - **Part 2 metrics:** Rule A — 1,500 flags/day, 150 TP, 1,350 FP, 50 FN, precision
   10%, recall 75%, 5.0 review-days needed; Rule B — 250 flags/day, 90 TP, 160 FP,
   110 FN, precision 36%, recall 45%, 0.83 review-days needed. The write-up chooses
-  **B only**, with A in shadow mode.
+  **B only** as a human-review queue, with A in shadow mode.
 
 `outputs/` contains the generated evidence tables (`part1_transaction_evidence.csv`,
 `part1_quality_issues.csv`, `part1_shared_devices.csv`, `part1_shared_ips.csv`,
@@ -166,20 +173,27 @@ A8:20:66:58:8D:41 | customers=Thao,Lan (2) | transactions=2,8,17,18,19,20 (6)
 ## Key conclusions (short version)
 
 - Thao’s account was taken over: 8 fraud (#2–#8, #10), 1 legit (#1), 1 “can’t tell”
-  (#9, invalid IP and insufficient remaining evidence). Lan’s #17–20 are fraud:
-  card testing followed by an Apple purchase on device A8, even though she disputed
-  only #20. Minh’s #11–15 are legit: usual device, travel, company VPN; Rule A’s
-  flags are false positives.
-- Thao and Lan are strongly linked through A8 (six transactions, two customers,
-  overlapping 19 Sep window) and the DC/IP cluster. Minh is at most weakly linked
-  via the exact IP shared with Thao #4; that is explainable by VPN/NAT/proxy.
-- The bank was right to review Minh, not right to freeze him on this evidence.
-- The AI summary gets #20’s fraud verdict right but its reasoning is mostly wrong:
-  wrong local time (09:50 EDT, not 8:50 PM), wrong IP (`.242.12`, not `.242.9`),
-  contradicted device history (A8 was seen on six transactions/two accounts),
-  unsupported “known VPN” and “history of chargebacks”, and a harmful “close the
-  account” recommendation. The corrected evidence is stronger (cross-account device
-  + card testing), but adverse action still needs a human.
+  (#9, invalid IP and mixed non-IP evidence; P(fraud) ~65%). Lan’s #17–20 are
+  fraud: #17–19 card testing followed by the #20 Apple cash-out on device A8,
+  even though she disputed only #20. Minh’s #11–14 are legit; #15 is “can’t tell”
+  (lean legit): usual device, travel, a claimed VPN. Rule A’s #13/#15 flags are
+  most likely false positives, but #15’s exact-IP tie to Thao #4 is unresolved.
+- Thao and Lan are strongly linked through A8 (six transactions, two distinct
+  accounts, overlapping 19 Sep window) and the DC/IP cluster. Minh is linked only
+  through the unresolved exact IP shared with Thao #4 (medium, unresolved);
+  that is explainable by the claimed VPN/NAT/proxy.
+- The bank was right to flag and verify Minh; a freeze on Rule A alone was not
+  justified — a hold/step-up was proportionate. If the VPN is confirmed, the
+  freeze was an avoidable false positive; if the US IP ties to the A8 group,
+  re-open #15 and the #4/#15 link.
+- The AI summary gets #20’s fraud verdict right on the corrected evidence (96%),
+  not the summary’s 98% or its reasoning: wrong local time (09:50 EDT, not
+  8:50 PM), wrong IP (`.242.12`, not `.242.9`), contradicted device history (A8
+  was seen on six transactions/two distinct accounts), unsupported “known VPN” and
+  “history of chargebacks”, and a harmful “close the account” recommendation.
+  The corrected evidence is stronger (cross-account device + card testing), but
+  high-impact action still needs human approval; the agent spec sets
+  `requires_human_approval: true` and never closes the account.
 
 Full reasoning and caveats are in the write-up and appendix.
 
@@ -198,11 +212,15 @@ Full reasoning and caveats are in the write-up and appendix.
   transaction and is contaminated when that prior transaction’s location is
   fraudulent (#9 after #8, #21 after #20).
 - Rule B is ambiguous about “new device”. Default: compare with the customer’s
-  history before the current calendar day (daily-batch rule). Strict variant:
-  compare with all prior transactions; then #20 fails because A8 first appears at
-  #17. Both are tested and reported.
+  history before the current calendar day (daily-batch rule); on this data only
+  #20 is flagged. Strict variant: compare with all prior transactions; then #20
+  fails because A8 first appears at #17, and none are flagged. A “not usual
+  device and first seen within 24h” definition also flags only #20; literal
+  per-row first use flags none. Both implemented variants are tested and
+  reported; see Appendix A4.
 - “Confirmed fraud” from customer reports is biased: Thao did not identify rows,
-  Lan disputed only #20, Minh never complained. It is not ground truth. The
+  Lan disputed only #20, Minh has not complained of fraud (though his card was
+  frozen). It is not ground truth. The
   write-up discusses selection bias and independent-label alternatives.
 - Data errors are retained and flagged; they are not silently corrected. Row 1
   coordinates were reconstructed from wrapped PDF cells (`10.7721095`,
@@ -219,7 +237,9 @@ The suite has **72 tests** and **96% line coverage** (measured with
 data-quality checks (invalid latitude, invalid IP, valid formats, duplicates,
 boundaries), haversine/travel/edge cases, timezone conversion (#20 = 09:50 EDT),
 Rule A/B + sensitivity, shared devices/IPs, card-testing bursts, Part 2 metrics and
-capacity math, SQL output, CSV writing and the CLI. `ruff check` passes.
+capacity math, SQL output, CSV writing and the CLI. `ruff check` passes. The
+agent prompt (`writeup/system_prompt.txt`, 257 words) matches §3.5 of the
+write-up, which renders to exactly 3 pages.
 
 ```bash
 python -m pytest -q
@@ -233,7 +253,7 @@ python -m ruff check geofraud tests
 - [x] Code for Parts 1 and 2, with unit tests for data-quality checks
 - [x] Required SQL query (SQLite) and a runner
 - [x] Write-up (Markdown + rendered 3-page PDF), full verdict appendix, agent flow diagram
-- [x] System prompt (218 words; limit 300)
+- [x] System prompt (257 words; limit 300)
 - [x] AI-use paragraph with a genuine disagreement
 - [x] Assumptions stated explicitly; no API keys or other secrets
 - [x] Incremental commit history (data → core analysis → signals/metrics/report → docs/outputs)

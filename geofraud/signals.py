@@ -81,18 +81,35 @@ def gps_country(
     return location.country_code if location else None
 
 
+ANYCAST_CAVEAT = " [anycast: country database-dependent; do not rely]"
+
+
+def _anycast_caveat(ip_entry: IpIntel | None) -> str:
+    """Return the caveat for anycast IPs; the flag itself stays a literal comparison."""
+
+    if ip_entry is not None and "anycast" in ip_entry.notes.lower():
+        return ANYCAST_CAVEAT
+    return ""
+
+
 def rule_a_results(
     transactions: Sequence[Transaction],
     ip_intel: Sequence[IpIntel],
     locations: Sequence[LocationReference],
 ) -> tuple[RuleAResult, ...]:
-    """Rule A: IP country differs from GPS country; None means not evaluable."""
+    """Rule A: IP country differs from GPS country; None means not evaluable.
+
+    The comparison is never special-cased: an anycast IP keeps its literal
+    snapshot result, and the reason carries a data-driven caveat because the
+    country can vary by database.
+    """
 
     ip_index = build_ip_index(ip_intel)
     location_index = build_location_index(locations)
     results: list[RuleAResult] = []
     for transaction in transactions:
         ip_entry = ip_index.get(transaction.ip_address)
+        caveat = _anycast_caveat(ip_entry)
         ip_country = (
             ip_entry.country_code
             if ip_entry is not None and ip_entry.is_valid
@@ -106,7 +123,8 @@ def rule_a_results(
                     None,
                     gps,
                     None,
-                    "not evaluable: IP invalid or missing from reference snapshot",
+                    "not evaluable: IP invalid or missing from reference snapshot"
+                    + caveat,
                 )
             )
             continue
@@ -117,7 +135,7 @@ def rule_a_results(
                     ip_country,
                     None,
                     None,
-                    "not evaluable: GPS coordinates are invalid or over water",
+                    "not evaluable: GPS coordinates are invalid or over water" + caveat,
                 )
             )
             continue
@@ -128,7 +146,13 @@ def rule_a_results(
             else f"IP country {ip_country} matches GPS country {gps}"
         )
         results.append(
-            RuleAResult(transaction.transaction_id, ip_country, gps, flagged, reason)
+            RuleAResult(
+                transaction.transaction_id,
+                ip_country,
+                gps,
+                flagged,
+                reason + caveat,
+            )
         )
     return tuple(results)
 
