@@ -3,7 +3,7 @@
 The main write-up keeps the argument short; this appendix contains the full
 row-by-row table. For fraud/legit rows the number is my confidence in the
 verdict. For “can’t tell” rows it is P(fraud): fraud at P(fraud) ≥ ~75%, legit at
-P(legit) ≥ ~80%, otherwise can’t tell. Confidence is subjective, not empirically
+P(legit) ≥ ~80% (P(fraud) ≤ 20%), otherwise can’t tell. Confidence is subjective, not empirically
 calibrated. Two rows are can’t tell: #9 ?65 (P(fraud) 60–65%, leans fraud) and
 #15 ?30 (P(fraud) 30%, leans legit 70%).
 

@@ -172,6 +172,7 @@ A8:20:66:58:8D:41 | customers=Thao,Lan (2) | transactions=2,8,17,18,19,20 (6)
 
 ## Key conclusions (short version)
 
+- Overall: **12 fraud, 7 legit, 2 can't tell** (#9 ?65, #15 ?30 lean legit).
 - Thao’s account was taken over: 8 fraud (#2–#8, #10), 1 legit (#1), 1 “can’t tell”
   (#9, invalid IP and mixed non-IP evidence; P(fraud) ~65%). Lan’s #17–20 are
   fraud: #17–19 card testing followed by the #20 Apple cash-out on device A8,
