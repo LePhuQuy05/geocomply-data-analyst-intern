@@ -8,6 +8,7 @@ from pathlib import Path
 
 from geofraud.geo import local_time, travel_metrics
 from geofraud.loading import (
+    DATA_DIR,
     load_customers,
     load_ip_intel,
     load_location_reference,
@@ -23,6 +24,8 @@ from geofraud.metrics import (
 )
 from geofraud.models import (
     Customer,
+    IpIntel,
+    LocationReference,
     QualityIssue,
     RuleDefinition,
     Transaction,
@@ -52,6 +55,8 @@ class Analysis:
     transactions: tuple[Transaction, ...]
     customers: tuple[Customer, ...]
     rules: tuple[RuleDefinition, ...]
+    ip_intel: tuple[IpIntel, ...]
+    locations: tuple[LocationReference, ...]
     quality_issues: tuple[QualityIssue, ...]
     travel: tuple[TravelMetrics, ...]
     rule_a: tuple[RuleAResult, ...]
@@ -64,16 +69,23 @@ class Analysis:
     sql_rows: tuple[dict[str, object], ...]
 
 
-def build_analysis() -> Analysis:
-    transactions = load_transactions()
-    customers = load_customers()
-    rules = load_rules()
-    ip_intel = load_ip_intel()
-    locations = load_location_reference()
+def _data_path(data_dir: Path | None, filename: str) -> Path:
+    base = DATA_DIR if data_dir is None else Path(data_dir)
+    return base / filename
+
+
+def build_analysis(data_dir: Path | None = None) -> Analysis:
+    transactions = load_transactions(_data_path(data_dir, "transactions.csv"))
+    customers = load_customers(_data_path(data_dir, "customers.csv"))
+    rules = load_rules(_data_path(data_dir, "rules.csv"))
+    ip_intel = load_ip_intel(_data_path(data_dir, "ip_intel.csv"))
+    locations = load_location_reference(_data_path(data_dir, "location_reference.csv"))
     return Analysis(
         transactions=transactions,
         customers=customers,
         rules=rules,
+        ip_intel=ip_intel,
+        locations=locations,
         quality_issues=validate_transactions(transactions),
         travel=travel_metrics(transactions),
         rule_a=rule_a_results(transactions, ip_intel, locations),
@@ -115,10 +127,8 @@ def build_transaction_rows(
 ) -> tuple[dict[str, object], ...]:
     """One row per transaction, joining quality, geography, rules and signals."""
 
-    ip_intel = load_ip_intel()
-    locations = load_location_reference()
-    ip_index = build_ip_index(ip_intel)
-    location_index = build_location_index(locations)
+    ip_index = build_ip_index(analysis.ip_intel)
+    location_index = build_location_index(analysis.locations)
     quality = issues_by_transaction(analysis.quality_issues)
     travel_by_id = {item.transaction_id: item for item in analysis.travel}
     rule_a_by_id = {item.transaction_id: item for item in analysis.rule_a}
@@ -465,8 +475,12 @@ def format_report(analysis: Analysis) -> str:
     return "\n".join(lines)
 
 
-def emit_report(output_dir: Path | None = None, sql_only: bool = False) -> None:
-    analysis = build_analysis()
+def emit_report(
+    output_dir: Path | None = None,
+    sql_only: bool = False,
+    data_dir: Path | None = None,
+) -> None:
+    analysis = build_analysis(data_dir)
     if sql_only:
         sys.stdout.write(format_sql_rows(analysis))
         return

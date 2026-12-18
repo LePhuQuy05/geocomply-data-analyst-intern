@@ -25,12 +25,25 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print only the shared-device SQL result",
     )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help=(
+            "directory containing the case CSV tables and reference snapshots "
+            "(default: data/)"
+        ),
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    emit_report(output_dir=args.output_dir, sql_only=args.sql)
+    emit_report(
+        output_dir=args.output_dir,
+        sql_only=args.sql,
+        data_dir=args.data_dir,
+    )
     return 0
 
 
