@@ -1,6 +1,7 @@
 # GeoTech Account Takeover — Data Analyst Intern take-home
 
 **Candidate:** Le Phu Quy  
+**Public repository:** https://github.com/LePhuQuy05/geocomply-data-analyst-intern  
 **Assignment:** Intern Case Study — Account Takeover at GeoTech (fictional data, used for recruiting)
 
 This repository contains my complete response: the reconstructed data, tested Python
@@ -236,7 +237,7 @@ python -m ruff check geofraud tests
 - [x] AI-use paragraph with a genuine disagreement
 - [x] Assumptions stated explicitly; no API keys or other secrets
 - [x] Incremental commit history (data → core analysis → signals/metrics/report → docs/outputs)
-- [ ] Public GitHub repository pushed and verified (the final submission step)
+- [x] Public GitHub repository: https://github.com/LePhuQuy05/geocomply-data-analyst-intern
 
 The AI-use note in `writeup/SOLUTION.md` is written in the first person and records
 where I used an AI assistant and where I disagreed with it.
