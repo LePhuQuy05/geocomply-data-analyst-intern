@@ -1,0 +1,22 @@
+# Local research and interview preparation (not part of the submission)
+research/
+interview_prep/
+scripts/
+DA Intern_Assignment.pdf
+assignment_extracted.txt
+
+# Python tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
