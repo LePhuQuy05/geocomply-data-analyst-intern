@@ -79,6 +79,14 @@ def test_local_time_rejects_naive_timestamp() -> None:
         local_time(datetime(2020, 9, 19, 20, 50), "America/New_York")
 
 
+def test_local_time_rejects_unknown_timezone() -> None:
+    with pytest.raises(ValueError, match="Unknown IANA timezone"):
+        local_time(
+            datetime(2020, 9, 19, 20, 50, tzinfo=UTC),
+            "Not/AZone",
+        )
+
+
 def test_travel_metrics_handles_unsorted_input(
     transactions: tuple[Transaction, ...],
 ) -> None:

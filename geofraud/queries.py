@@ -22,7 +22,7 @@ def run_shared_devices_query(
         connection.execute(
             """
             CREATE TABLE transactions (
-                transaction_id INTEGER PRIMARY KEY,
+                transaction_id INTEGER NOT NULL,
                 customer TEXT NOT NULL,
                 device_id TEXT NOT NULL
             )

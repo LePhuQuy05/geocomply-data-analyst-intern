@@ -106,7 +106,7 @@ def rule_a_results(
                     None,
                     gps,
                     None,
-                    "not evaluable: invalid IP address or missing IP country",
+                    "not evaluable: IP invalid or missing from reference snapshot",
                 )
             )
             continue

@@ -61,6 +61,8 @@ def test_cli_accepts_a_new_transaction_in_an_alternate_data_dir(
     # Assert
     assert exit_code == 0
     assert "#22" in captured.out
+    assert "(22 rows)" in captured.out
+    assert "case_with_new_transaction" in captured.out
     assert len(analysis.transactions) == 22
     assert analysis.shared_devices[0].transaction_ids == (
         2,

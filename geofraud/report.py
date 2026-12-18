@@ -55,6 +55,7 @@ class Analysis:
     transactions: tuple[Transaction, ...]
     customers: tuple[Customer, ...]
     rules: tuple[RuleDefinition, ...]
+    source_label: str
     ip_intel: tuple[IpIntel, ...]
     locations: tuple[LocationReference, ...]
     quality_issues: tuple[QualityIssue, ...]
@@ -75,6 +76,9 @@ def _data_path(data_dir: Path | None, filename: str) -> Path:
 
 
 def build_analysis(data_dir: Path | None = None) -> Analysis:
+    source_label = (
+        "data/" if data_dir is None else f"{Path(data_dir).as_posix().rstrip('/')}/"
+    )
     transactions = load_transactions(_data_path(data_dir, "transactions.csv"))
     customers = load_customers(_data_path(data_dir, "customers.csv"))
     rules = load_rules(_data_path(data_dir, "rules.csv"))
@@ -84,6 +88,7 @@ def build_analysis(data_dir: Path | None = None) -> Analysis:
         transactions=transactions,
         customers=customers,
         rules=rules,
+        source_label=source_label,
         ip_intel=ip_intel,
         locations=locations,
         quality_issues=validate_transactions(transactions),
@@ -337,7 +342,9 @@ def format_sql_rows(analysis: Analysis) -> str:
 def format_report(analysis: Analysis) -> str:
     lines: list[str] = [
         "GEOTECH ACCOUNT-TAKEOVER CASE - DETERMINISTIC EVIDENCE REPORT",
-        "Source: data/transactions.csv (21 rows) and reference snapshots in data/",
+        f"Source: {analysis.source_label}transactions.csv "
+        f"({len(analysis.transactions)} rows) and reference snapshots in "
+        f"{analysis.source_label}",
         "",
         "1. HARD DATA-QUALITY FAILURES",
     ]

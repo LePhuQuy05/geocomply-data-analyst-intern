@@ -3,7 +3,7 @@
 import math
 from collections.abc import Sequence
 from datetime import datetime
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from geofraud.models import Transaction, TravelMetrics
 from geofraud.quality import is_valid_coordinate
@@ -121,4 +121,8 @@ def local_time(timestamp: datetime, timezone_name: str) -> datetime:
 
     if timestamp.tzinfo is None:
         raise ValueError("timestamp must be timezone-aware")
-    return timestamp.astimezone(ZoneInfo(timezone_name))
+    try:
+        zone = ZoneInfo(timezone_name)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Unknown IANA timezone: {timezone_name}") from exc
+    return timestamp.astimezone(zone)
