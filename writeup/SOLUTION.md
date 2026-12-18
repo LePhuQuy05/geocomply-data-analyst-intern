@@ -2,6 +2,8 @@
 
 **Candidate:** Le Phu Quy · **Code:** `python -m geofraud` · **Tests:** `python -m pytest`
 
+**Appendices:** `writeup/APPENDIX_VERDICTS.md` — A1 verdict table, A2 data-quality notes, A3 ranked links.
+
 > **Bottom line.** Thao’s account was taken over (8 of 10 transactions fraud; #9 can’t tell). Lan disputed only #20, but #17–20 are card testing on device A8, already used on Thao’s account — Thao and Lan are strongly linked. Minh is a Rule-A false positive from travel and a VPN. The AI summary has #20’s verdict right, its reasoning mostly wrong, and recommends closing a likely victim’s account.
 
 **Assumptions.** GPS is device-reported, not verified. IP country/ASN/city are 18 Dec 2026 snapshots (`data/ip_intel.csv`, `data/location_reference.csv`; ipinfo.io, ARIN RDAP, BigDataCloud) — approximate and possibly different in 2020. 900 km/h is my plausible commercial-travel ceiling. Rule B uses history before the current calendar day; a strict point-in-time variant changes whether #20 is a “new device”. Customer reports are a biased label, not ground truth. Invalid source values stay visible; I never silently repair them.
@@ -16,13 +18,13 @@
 - **Lan:** #16 **L99** · #17 **F95** · #18 **F95** · #19 **F95** · #20 **F99** · #21 **L98**.
 - **Minh:** #11 **L99** · #12 **L95** · #13 **L90** · #14 **L97** · #15 **L85**.
 
-**Thao.** #1 is the only baseline purchase on her usual device at home. #2 is A8’s first appearance; A8 later appears on Thao #8 and Lan #17–20, so #2/#8 are fraud despite #8’s matching US IP/GPS and normal speed. #3/#10 share device BC:3D:85:22:19:BC; #3 implies 1,524 km/h from Hai Phong to DC in 8.8 h, #10 puts the same device in Melbourne with a US IP at 03:56. #4–#7 are new-device, high-value purchases with IP/GPS or location anomalies; #5 is weakest (both rules clear, no shared device, but a new UUID at the White House and in the suspicious US-Senate range). #9 differs: new device, 5M Puma at **home** at 09:58, no shared-device link, invalid IP; its 1,091 km/h flag is inherited from #8’s fraudulent DC location. I cannot classify it.
+**Thao.** #1 is the only baseline purchase on her usual device at home. #2 is A8’s first appearance; A8 later appears on Thao #8 and Lan #17–20, so #2/#8 are fraud despite #8’s matching US IP/GPS and the fact that no speed flag is computable (its previous row #7 has an invalid latitude). #3/#10 share device BC:3D:85:22:19:BC; #3 implies 1,524 km/h from Hai Phong to DC in 8.8 h, #10 puts the same device in Melbourne with a US IP at 03:56. #4–#7 are new-device, high-value purchases with IP/GPS or location anomalies; #5 is weakest (both rules clear, no shared device, but a new UUID at the White House and in the suspicious US-Senate range). #9 differs: new device, 5M Puma at **home** at 09:58, no shared-device link, invalid IP; its 1,091 km/h flag is inherited from #8’s fraudulent DC location. I cannot classify it.
 
 **Lan.** #17–19 are 10k/10k/20k Steam purchases in five minutes from new device A8 at DC coordinates/US IPs; #20 is a 4.8M Apple purchase 14 minutes later on A8: card testing then a high-value hit. She disputed only #20, but the pattern makes #17–19 fraud. #21 is normal Hanoi coffee on her usual device; its 1,169 km/h flag is an artefact of #20’s fraudulent location — a naive velocity rule would victimise Lan again.
 
 **Minh.** All rows use his usual device; #12–13 fit Singapore/Tokyo travel, #11/#14/#15 are home-area/ordinary. Rule A flags #13 (SG IP/Tokyo GPS) and #15 (US IP/home GPS), exactly the VPN/travel false positives in his profile. No new device, no complaint; the Sep 12 freeze fits #15 temporally, though the trigger is not in the data.
 
-**Data errors vs fraud signals.** Hard errors: #7 latitude −92.253425 is outside [−90, 90]; #9 IP 156.33.341.9 has octet 341. #6/#7 also fall over open ocean, but range checks pass, so location is unreliable rather than automatically fraud. The White House cluster (#3, #5, #8, #17–20) is valid but implausible as physical purchases: weak/medium spoof-or-placeholder evidence, not proof. #3’s 13.32.32.0 is syntactically valid (AWS/CloudFront) but an unusual `.0` host; #11’s IP-city mismatch is geolocation imprecision. **Impact:** #7 stays fraud; #9 becomes **can’t tell** because its IP and Rule A cannot be evaluated; #6 stays fraud without location evidence. #20’s summary cites `.242.9` instead of `.242.12` — a reasoning error, not source data. Detail: Appendix A2.
+**Data errors vs fraud signals.** Hard errors: #7 latitude −92.253425 is outside [−90, 90]; #9 IP 156.33.341.9 has third octet 341. #6’s valid-range coordinates fall in the South Pacific; #7’s latitude is invalid. In both cases location is unreliable rather than automatically fraud. The White House cluster (#3, #5, #8, #17–20) is valid but implausible as physical purchases: weak/medium spoof-or-placeholder evidence, not proof. #3’s 13.32.32.0 is syntactically valid (AWS/CloudFront anycast; country unstable), so I don’t rely on its Rule A flag; #11’s IP-city mismatch is geolocation imprecision. **Impact:** #7 stays fraud; #9 becomes **can’t tell** because its IP and Rule A cannot be evaluated; #6 stays fraud without location evidence. #20’s summary cites `.242.9` instead of `.242.12` — a reasoning error, not source data. Detail: Appendix A2.
 
 ### 1.2 Connections and Minh’s freeze
 
@@ -32,9 +34,9 @@
 
 ### 1.3 Code evidence
 
-`python -m geofraud` runs from `data/` (`--data-dir` for a live new-transaction copy); `--output-dir outputs` writes CSVs; `--sql` runs `sql/shared_devices.sql` in SQLite.
+`python -m geofraud` runs from the repository root and reads `data/` (`--data-dir` for a live new-transaction copy); `--output-dir outputs` writes CSVs; `--sql` runs `sql/shared_devices.sql` in SQLite.
 
-- **Quality:** exactly two hard errors (#7 latitude, #9 IP); 71 tests, 96% line coverage, including unit tests for data-quality checks.
+- **Quality:** exactly two hard errors (#7 latitude, #9 IP); 72 tests, 96% line coverage, including unit tests for data-quality checks.
 - **Speed** (previous transaction, 900 km/h): #3 **1,524**, #9 **1,091**, #21 **1,169** km/h. #9/#21 follow fraudulent/fraud-suspicious locations and are not standalone fraud evidence; #7/#8 have no speed because #7’s latitude is invalid.
 - **SQL / shared devices:** A8 on **2 customers, 6 transactions** (#2, #8, #17, #18, #19, #20); no other device crosses customers. Only shared IP: 173.166.164.121 (#4/#15), the weak link.
 - **Diagnostics:** card testing #17–19 → #20; Rule A flags #2, #3, #4, #10, #13, #15; Rule B (day baseline) flags only #20 and **none** under the strict baseline.
@@ -50,7 +52,7 @@ Base rate 200/50,000 = **0.40%**; capacity 300 reviews/day.
 | A | 1,500 | 150 | 1,350 | 50 | **10%** | **75%** | 5.0 | No | **30** (15% recall) |
 | B | 250 | 90 | 160 | 110 | **36%** | **45%** | 0.83 | Yes | **90** (45% recall) |
 
-**Deploy B only; keep A in shadow mode, not as a live queue.** B fits capacity (50 slots left), catches 90 frauds/day at 36% precision and costs 160 false positives. A’s 75% recall assumes all 1,500 flags are reviewed; with 300 reviewers that is 20% of the queue, so random review catches ~30 frauds (15% recall). Perfect triage could reach 150, but that needs an extra ranking model — the missing capability. Deploying both creates 1,500–1,750 flags with capacity still 300; without overlap data and triage, the union is not better than B. “Neither” gives up 90 frauds/day for an affordable 250-review workload.
+**Deploy B only; keep A in shadow mode, not as a live queue.** B fits capacity (50 slots left), catches 90 frauds/day at 36% precision and costs 160 false positives. If analyst friction is low, the 50 spare slots could sample 50 A flags: at 10% precision that adds ~5 TP/day (90→95, 47.5% recall) for ~45 extra FP; if friction/triage cost matters, keep A in shadow and leave the slots as buffer. A’s 75% recall assumes all 1,500 flags are reviewed; with 300 reviewers that is 20% of the queue, so random review catches ~30 frauds (15% recall). Perfect triage could reach 150, but that needs an extra ranking model — the missing capability. Deploying both creates 1,500–1,750 flags with capacity still 300; without overlap data and triage, the union is not better than B. “Neither” gives up 90 frauds/day for an affordable 250-review workload.
 
 **What changes it:** overlap of A/B; whether A can be triaged; review time; loss per missed fraud vs friction from false positives; whether 200 is a complete count; threshold tuning; capacity. **Why customer reports mislead:** “confirmed fraud” is mostly what customers disputed/charged back. Thao never identifies rows, Lan disputes only #20 (not #17–19), Minh never complains despite being frozen. Labels undercount unnoticed fraud, over-represent vocal customers, and make no complaint look like innocence. Rules can look good at high-value reported fraud while missing low-value testing; VPN/travel users who complain look like false positives. Use independent adjudication, issuer/chargeback data, customer contact and blind sampling of unflagged transactions.
 

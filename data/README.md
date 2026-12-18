@@ -14,7 +14,7 @@ Two values are intentionally left as printed because they are data-quality
 findings:
 
 - Transaction 7 latitude is `-92.253425`, outside the valid latitude range.
-- Transaction 9 IP address is `156.33.341.9`, whose fourth octet is `341`
+- Transaction 9 IP address is `156.33.341.9`, whose third octet is `341`
   (greater than 255); it is not a valid IPv4 address.
 
 Transaction 7 longitude is printed as `-12.56842` followed by `20`; the

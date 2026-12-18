@@ -9,10 +9,15 @@ flow diagram, and appendices with the full row-by-row evidence.
 
 ## Quick start
 
-Requirements: **Python 3.11+** (tested on Python 3.14). Runtime code uses only the
-standard library; no API keys, network access, or data downloads are needed.
+Requirements: **Python 3.11+** (tested on Python 3.14). Runtime code uses the
+standard library; on Windows, Python’s `zoneinfo` needs the IANA `tzdata` package,
+which is declared in `requirements.txt` (skipped automatically on Linux/macOS).
+No API keys, network access, or data downloads are needed at runtime.
 
 ```bash
+# 0. Windows only: install the tzdata package (no-op on Linux/macOS)
+python -m pip install -r requirements.txt
+
 # 1. Run the deterministic analysis (prints the evidence report)
 python -m geofraud
 
@@ -26,12 +31,14 @@ python -m geofraud --sql
 python -m pytest -q
 
 # 5. Optional: coverage and lint
+python -m pip install -r requirements-dev.txt
 python -m pytest --cov=geofraud --cov-report=term-missing
 python -m ruff check geofraud tests
 ```
 
-`pytest` and `ruff` are optional developer tools (`requirements-dev.txt`); the
-analysis itself has no third-party dependencies.
+`pytest`, `pytest-cov` and `ruff` are optional developer tools
+(`requirements-dev.txt`); the analysis itself has no third-party runtime
+dependencies beyond `tzdata` on Windows.
 
 ### Try the interview's new-transaction test
 
@@ -57,8 +64,8 @@ IP/coordinate is not in the reference snapshots, Rule A is reported as
 evaluate country. New facts that are not columns (e.g. “A8 is a family tablet”)
 require human judgment; the code does not pretend to encode them.
 
-The PDF is a rendered copy of the Markdown write-up; **Markdown is the source of
-truth**. To read the submission, start with:
+The three-page deliverable is [`writeup/SOLUTION.pdf`](writeup/SOLUTION.pdf); the
+Markdown is its canonical source. To read the submission, start with:
 
 1. [`writeup/SOLUTION.md`](writeup/SOLUTION.md) — answers to Parts 1–3, agent flow
    diagram, system prompt, tests/measures and AI-use note (3 pages when rendered).
@@ -92,7 +99,7 @@ truth**. To read the submission, start with:
 │   └── __main__.py                # CLI entry point
 ├── sql/
 │   └── shared_devices.sql         # devices used by more than one customer
-├── tests/                         # 71 tests, 96% line coverage
+├── tests/                         # 72 tests, 96% line coverage
 ├── outputs/                       # generated CSV evidence tables (committed)
 ├── writeup/
 │   ├── SOLUTION.md                # 3-page write-up (canonical)
@@ -101,7 +108,8 @@ truth**. To read the submission, start with:
 │   ├── AGENT_FLOW.svg             # better agent flow diagram
 │   └── system_prompt.txt          # 218-word system prompt
 ├── pyproject.toml                 # pytest/ruff/coverage config
-└── requirements-dev.txt           # optional test/lint tools
+├── requirements.txt               # Windows tzdata (for zoneinfo)
+└── requirements-dev.txt           # optional test/coverage/lint tools
 ```
 
 ### What the code produces
@@ -118,7 +126,9 @@ truth**. To read the submission, start with:
   #21 is Lan’s legitimate coffee after the #20 fraud. #7/#8 have no usable speed
   because #7’s latitude is invalid.
 - **Rule A:** IP country vs GPS country flags #2, #3, #4, #10, #13, #15; #6, #7 and
-  #9 are not evaluable (ocean/invalid coordinates or invalid IP).
+  #9 are not evaluable (ocean/invalid coordinates or invalid IP). #3’s IP is
+  CloudFront anycast and its country is unstable across databases, so I do not
+  rely on that flag (the #3 verdict rests on speed, device and context).
 - **Rule B:** with history before the current calendar day, only #20 is flagged;
   with a strict point-in-time baseline, none are flagged (the card-testing rows
   “warm” A8 before #20). This sensitivity is discussed in the write-up.
@@ -203,7 +213,7 @@ Full reasoning and caveats are in the write-up and appendix.
 
 ## Tests and checks
 
-The suite has **71 tests** and **96% line coverage** (measured with
+The suite has **72 tests** and **96% line coverage** (measured with
 `pytest --cov=geofraud --cov-report=term-missing`). It includes unit tests for the
 data-quality checks (invalid latitude, invalid IP, valid formats, duplicates,
 boundaries), haversine/travel/edge cases, timezone conversion (#20 = 09:50 EDT),
@@ -226,6 +236,7 @@ python -m ruff check geofraud tests
 - [x] AI-use paragraph with a genuine disagreement
 - [x] Assumptions stated explicitly; no API keys or other secrets
 - [x] Incremental commit history (data → core analysis → signals/metrics/report → docs/outputs)
+- [ ] Public GitHub repository pushed and verified (the final submission step)
 
 The AI-use note in `writeup/SOLUTION.md` is written in the first person and records
 where I used an AI assistant and where I disagreed with it.
